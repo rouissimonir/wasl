@@ -1,11 +1,10 @@
 # Wasl build status
 
-Working name: Wasl. App sources are under `ios/`.
+Working name: Wasl. This repository contains only the Wasl iOS app. App sources are at the repository root.
 
 ## Environment
 
-- Development VM for this run: Ubuntu 24.04, no Xcode.
-- Build VM: macOS 26.6.2, Xcode 27.2 (27B52), iOS SDK 27.2, simulators `iPhone 27.2` and `iPad 27.2`.
+- Host: macOS, Xcode 27.2 (27B52), iOS SDK 27.2, simulators `iPhone 27.2` and `iPad 27.2`.
 - Deployment target: iOS 17.0.
 - Tilawa pin: `https://github.com/yazinsai/tilawa` exact version `3.0.0` (commit `303064c98f3e0035a935f7eb7883effc75db336b`). The Swift guide labels the SDK experimental and not yet validated on an iPhone.
 
@@ -18,6 +17,7 @@ Working name: Wasl. App sources are under `ios/`.
 - Tilawa telemetry is forced off. Pronunciation feedback stays off. Checker flags are shown only as “Check this word” and cannot by themselves lower mastery.
 - Listen-then-recite is hidden: no licensed aligned audio is bundled.
 - Tips are optional consumables and do not change any practice capability.
+- There is no advertising.
 - Several App Store apps already use the name Wasl. Branding is provisional.
 
 ## Milestone checklist
@@ -34,14 +34,13 @@ Working name: Wasl. App sources are under `ios/`.
 
 ## Simulator evidence
 
-- Host: macOS 26.6.2, Xcode 27.2 (27B52), iOS Simulator SDK 27.2.
+- Host: macOS, Xcode 27.2 (27B52), iOS Simulator SDK 27.2.
 - Destination: `platform=iOS Simulator,name=iPhone 27.2`.
-- `xcodebuild -resolvePackageDependencies` succeeded after a retry with `-packageAuthorizationProvider netrc`.
-- `xcodebuild ... build` succeeded after the iOS compile fixes.
-- `xcodebuild ... test` succeeded: 18 unit tests and 1 UI test.
+- Simulator builds force `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES EXCLUDED_ARCHS=x86_64`.
+- Standalone repository verification: `xcodebuild -resolvePackageDependencies` succeeded. The iPhone 27.2 simulator build succeeded and produced an arm64 `Wasl` binary. `xcodebuild test` passed 18 unit tests and 1 UI test.
 - `Package.resolved` pins Tilawa 3.0.0.
-- iPhone 27.2 and iPad 27.2 each passed 18 unit tests and 1 UI test. The built app includes `AppIcon`, `Assets.car`, `CFBundleLocalizations` (`en`, `ar`), and `ITSAppUsesNonExemptEncryption = false`.
-- Unsigned archive succeeded with `CODE_SIGNING_ALLOWED=NO`. That archive is not App Store signed.
+- The built app includes `AppIcon`, `Assets.car`, `CFBundleLocalizations` (`en`, `ar`), and `ITSAppUsesNonExemptEncryption = false`.
+- A previous unsigned archive of this project succeeded with `CODE_SIGNING_ALLOWED=NO`. That archive is not App Store signed.
 
 ## Known failures and blocked checks
 

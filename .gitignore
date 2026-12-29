@@ -2,13 +2,24 @@
 .DS_Store
 .idea/
 .vscode/
+*.iml
+
+# Xcode
+xcuserdata/
+DerivedData/
+.build/
+*.xcuserstate
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.swiftpm/
+Packages/
+Package.pins
 
 # Python
 __pycache__/
 *.pyc
-
-# Xcode
-ios/**/xcuserdata/
-ios/**/DerivedData/
-ios/.build/
-*.xcuserstate
