@@ -67,6 +67,35 @@ final class SchedulerTests: XCTestCase {
         XCTAssertEqual(start.adding(days: 2, calendar: calendar).value, "2026-03-09")
     }
 
+    func testPracticeRangeSpansSameSurahItems() {
+        let first = ReviewItemState(
+            boundaryKey: "hafs-tanzil-uthmani-1.1|1.1|67|2|3",
+            stage: 0,
+            dueDay: "2026-12-01",
+            lastAttemptAt: nil,
+            pinned: true,
+            lastHintLevel: 1
+        )
+        let second = ReviewItemState(
+            boundaryKey: "hafs-tanzil-uthmani-1.1|1.1|67|4|5",
+            stage: 0,
+            dueDay: "2026-12-01",
+            lastAttemptAt: nil,
+            pinned: false,
+            lastHintLevel: 2
+        )
+        let other = ReviewItemState(
+            boundaryKey: "hafs-tanzil-uthmani-1.1|1.1|78|1|2",
+            stage: 0,
+            dueDay: "2026-12-01",
+            lastAttemptAt: nil,
+            pinned: false,
+            lastHintLevel: 1
+        )
+        let range = Scheduler.practiceRange(for: [first, second, other])
+        XCTAssertEqual(range, PassageRange(surah: 67, startAyah: 2, endAyah: 5))
+    }
+
     func testLaterIndependentRecallCountsFirstRetestOnly() {
         let assisted = makeAttempt(day: "2026-12-01", outcome: .assisted, hint: 2, time: 1)
         let later = makeAttempt(day: "2026-12-02", outcome: .independent, hint: 0, time: 2)

@@ -128,6 +128,18 @@ struct ReviewItemState: Hashable, Codable, Sendable {
     var lastHintLevel: Int
 }
 
+struct WordNoteRecord: Hashable, Sendable, Identifiable {
+    var editionID: String
+    var surah: Int
+    var ayah: Int
+    var word: Int
+    var category: String
+    var status: String
+    var createdAt: Date
+
+    var id: String { "\(editionID)|\(surah)|\(ayah)|\(word)|\(createdAt.timeIntervalSince1970)" }
+}
+
 struct LocalDay: Hashable, Codable, Sendable, Comparable {
     var value: String
 

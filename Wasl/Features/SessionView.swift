@@ -62,6 +62,12 @@ struct SessionView: View {
                 Text("Review with your teacher.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                Button("Save note") {
+                    if let flag = session.voiceFlags.first {
+                        session.saveWordNote(flag)
+                    }
+                }
+                .frame(minHeight: 44)
             }
 
             Spacer()

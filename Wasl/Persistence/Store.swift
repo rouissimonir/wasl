@@ -141,6 +141,7 @@ final class PreferencesEntity {
     var lastSurah: Int
     var lastStartAyah: Int
     var lastEndAyah: Int
+    var pinnedBoundaryKeys: String?
 
     init() {
         self.language = "system"
@@ -154,6 +155,15 @@ final class PreferencesEntity {
         self.lastSurah = 67
         self.lastStartAyah = 1
         self.lastEndAyah = 10
+        self.pinnedBoundaryKeys = ""
+    }
+
+    func pinnedKeys() -> Set<String> {
+        Set((pinnedBoundaryKeys ?? "").split(separator: "\n").map(String.init).filter { !$0.isEmpty })
+    }
+
+    func setPinnedKeys(_ keys: Set<String>) {
+        pinnedBoundaryKeys = keys.sorted().joined(separator: "\n")
     }
 }
 
@@ -223,8 +233,55 @@ final class ProgressRepository {
         for entity in try context.fetch(descriptor) where entity.boundaryKey == key {
             entity.ignored = true
         }
+        try unpinBoundary(key)
         try rebuildReviewItems()
         try context.save()
+    }
+
+    func pinBoundary(_ key: String) throws {
+        let prefs = preferences()
+        var keys = prefs.pinnedKeys()
+        keys.insert(key)
+        prefs.setPinnedKeys(keys)
+        try rebuildReviewItems()
+        try context.save()
+    }
+
+    func unpinBoundary(_ key: String) throws {
+        let prefs = preferences()
+        var keys = prefs.pinnedKeys()
+        keys.remove(key)
+        prefs.setPinnedKeys(keys)
+    }
+
+    func savePreferences() throws {
+        try context.save()
+    }
+
+    func wordNotes() -> [WordNoteRecord] {
+        let descriptor = FetchDescriptor<WordNoteEntity>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        return ((try? context.fetch(descriptor)) ?? []).map(\.record)
+    }
+
+    func addWordNote(word: WordID, category: String) throws {
+        let existing = try context.fetch(FetchDescriptor<WordNoteEntity>())
+        if existing.contains(where: {
+            $0.editionID == word.editionID && $0.surah == word.surah && $0.ayah == word.ayah && $0.word == word.word && $0.status == "open"
+        }) {
+            return
+        }
+        context.insert(WordNoteEntity(editionID: word.editionID, word: word, category: category, createdAt: clock.now()))
+        try context.save()
+    }
+
+    func resolveWordNote(_ note: WordNoteRecord) throws {
+        let descriptor = FetchDescriptor<WordNoteEntity>()
+        if let entity = try context.fetch(descriptor).first(where: {
+            $0.editionID == note.editionID && $0.surah == note.surah && $0.ayah == note.ayah && $0.word == note.word && $0.createdAt == note.createdAt
+        }) {
+            entity.status = "resolved"
+            try context.save()
+        }
     }
 
     func reviewItems() -> [ReviewItemState] {
@@ -238,8 +295,24 @@ final class ProgressRepository {
         for item in existing {
             context.delete(item)
         }
-        for state in replayed.values {
+        let pinned = preferences().pinnedKeys()
+        for var state in replayed.values {
+            state.pinned = pinned.contains(state.boundaryKey)
             context.insert(ReviewItemEntity(state))
+        }
+        for key in pinned where replayed[key] == nil {
+            context.insert(
+                ReviewItemEntity(
+                    ReviewItemState(
+                        boundaryKey: key,
+                        stage: 0,
+                        dueDay: LocalDay.from(clock.now(), calendar: clock.calendar).value,
+                        lastAttemptAt: nil,
+                        pinned: true,
+                        lastHintLevel: 0
+                    )
+                )
+            )
         }
     }
 
@@ -270,6 +343,7 @@ final class ProgressRepository {
         for entity in try context.fetch(FetchDescriptor<ReviewItemEntity>()) { context.delete(entity) }
         for entity in try context.fetch(FetchDescriptor<PracticeSessionRecord>()) { context.delete(entity) }
         for entity in try context.fetch(FetchDescriptor<WordNoteEntity>()) { context.delete(entity) }
+        preferences().pinnedBoundaryKeys = ""
         try context.save()
     }
 
@@ -281,6 +355,21 @@ final class ProgressRepository {
         prefs.pauseDelay = 4
         prefs.remindersEnabled = false
         prefs.keepScreenAwake = false
+        prefs.pinnedBoundaryKeys = ""
         try context.save()
+    }
+}
+
+extension WordNoteEntity {
+    var record: WordNoteRecord {
+        WordNoteRecord(
+            editionID: editionID,
+            surah: surah,
+            ayah: ayah,
+            word: word,
+            category: category,
+            status: status,
+            createdAt: createdAt
+        )
     }
 }

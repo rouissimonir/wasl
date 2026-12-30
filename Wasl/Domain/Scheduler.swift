@@ -70,6 +70,16 @@ enum Scheduler {
             .map { $0 }
     }
 
+    /// Builds one contiguous practice range from review items in the same surah.
+    static func practiceRange(for items: [ReviewItemState]) -> PassageRange? {
+        let boundaries = items.compactMap { BoundaryID(key: $0.boundaryKey) }
+        guard let first = boundaries.first else { return nil }
+        let sameSurah = boundaries.filter { $0.surah == first.surah }
+        let start = sameSurah.map(\.fromAyah).min() ?? first.fromAyah
+        let end = sameSurah.map(\.toAyah).max() ?? first.toAyah
+        return PassageRange(surah: first.surah, startAyah: start, endAyah: end)
+    }
+
     /// After a successful continuation, vary the next start between the source ayah and one ayah earlier.
     static func nextStartAyah(
         sourceAyah: Int,

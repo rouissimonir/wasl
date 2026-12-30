@@ -114,7 +114,13 @@ final class SessionController: ObservableObject {
             boundaryStates[currentIndex].saved = true
             TransitionReducer.applyHint(&boundaryStates[currentIndex], level: max(hint, .locationCue))
         }
+        try? progress.pinBoundary(boundary.key)
         record(outcome: .assisted, hint: hint, source: .manual, boundary: boundary)
+    }
+
+    func saveWordNote(_ flag: VoiceFlag) {
+        let word = WordID(editionID: edition.edition.id, surah: flag.surah, ayah: flag.ayah, word: flag.word)
+        try? progress.addWordNote(word: word, category: flag.errorClass)
     }
 
     func remembered() {
@@ -184,6 +190,14 @@ final class SessionController: ObservableObject {
         practiced += 1
         if outcome == .independent { independent += 1 }
         if outcome == .assisted || outcome == .practiceAgain { assisted += 1 }
+        refreshReminders()
+    }
+
+    private func refreshReminders() {
+        let today = LocalDay.from(clock.now(), calendar: clock.calendar)
+        let due = progress.reviewItems().filter { $0.dueDay <= today.value }.count
+        let enabled = progress.preferences().remindersEnabled
+        Task { await DueReminder.refresh(enabled: enabled, dueCount: due) }
     }
 
     private func advance() {
@@ -303,12 +317,13 @@ final class SessionController: ObservableObject {
         hintTask?.cancel()
         emphasizeHint = false
         let delay = progress.preferences().pauseDelay
+        let quiet = progress.preferences().quietMode
         hintTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             guard !Task.isCancelled else { return }
             await MainActor.run {
                 guard let self, self.phase == .manualPractice || self.phase == .listening else { return }
-                self.emphasizeHint = true
+                self.emphasizeHint = !quiet
             }
         }
     }
