@@ -8,11 +8,12 @@ struct PracticeSetupView: View {
     @State private var endAyah = 10
     @State private var mode: PracticeMode = .nextAyah
     @State private var voice = false
+    @State private var searchLockedStart: Int?
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Search by surah name or number", text: $query)
+                TextField("Search by surah, number, or ayah", text: $query)
                 Picker("Surah", selection: $surah) {
                     ForEach(filtered) { item in
                         Text("\(item.number). \(item.nameTransliterated) · \(item.nameArabic)").tag(item.number)
@@ -47,13 +48,42 @@ struct PracticeSetupView: View {
             .navigationTitle("Practice")
             .onChange(of: surah) { _, newValue in
                 let count = model.edition.surahs.first { $0.number == newValue }?.ayahCount ?? 1
+                if let locked = searchLockedStart {
+                    startAyah = min(locked, count)
+                    endAyah = min(locked + 9, count)
+                    searchLockedStart = nil
+                    return
+                }
                 startAyah = 1
                 endAyah = min(10, count)
+            }
+            .onChange(of: query) { _, newValue in
+                let matches = model.edition.ayahs.filter { SearchNormalizer.matchesAyah(query: newValue, ayah: $0) }
+                guard matches.count == 1, let ayah = matches.first else { return }
+                let count = model.edition.surahs.first { $0.number == ayah.surah }?.ayahCount ?? ayah.ayah
+                if surah == ayah.surah {
+                    startAyah = ayah.ayah
+                    endAyah = min(ayah.ayah + 9, count)
+                } else {
+                    searchLockedStart = ayah.ayah
+                    surah = ayah.surah
+                }
             }
         }
     }
 
     private var filtered: [SurahRecord] {
-        model.edition.surahs.filter { SearchNormalizer.matches(query: query, surah: $0) }
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return model.edition.surahs }
+        let surahHits = model.edition.surahs.filter { SearchNormalizer.matches(query: query, surah: $0) }
+        let ayahHits = Set(model.edition.ayahs.compactMap { ayah in
+            SearchNormalizer.matchesAyah(query: query, ayah: ayah) ? ayah.surah : nil
+        })
+        var seen = Set(surahHits.map(\.number))
+        var result = surahHits
+        for surah in model.edition.surahs where ayahHits.contains(surah.number) && seen.insert(surah.number).inserted {
+            result.append(surah)
+        }
+        return result
     }
 }

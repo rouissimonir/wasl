@@ -6,6 +6,7 @@
 	objectVersion = 56;
 	objects = {
 		A44F6EE4AB56EF7BF265570C /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Wasl/App/AppModel.swift"; sourceTree = SOURCE_ROOT; };
+		576E17BE08A59E8A1934BF8D /* DueReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Wasl/App/DueReminder.swift"; sourceTree = SOURCE_ROOT; };
 		82E46C023BB11DEE5A672045 /* SessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Wasl/App/SessionController.swift"; sourceTree = SOURCE_ROOT; };
 		C9D6005FEB20AA1E6164DF78 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Wasl/App/Theme.swift"; sourceTree = SOURCE_ROOT; };
 		62D6C744E3E653BF3C8D5483 /* WaslApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Wasl/App/WaslApp.swift"; sourceTree = SOURCE_ROOT; };
@@ -29,6 +30,7 @@
 		DB64FCC337987A09EDEE68EE /* TilawaAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Wasl/Recitation/TilawaAdapter.swift"; sourceTree = SOURCE_ROOT; };
 		0BD0A3447BB3BBA69C8ED925 /* QuranTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Wasl/Rendering/QuranTextView.swift"; sourceTree = SOURCE_ROOT; };
 		D5BCCADBA744EB800896F4C6 /* ContentIntegrityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WaslTests/ContentIntegrityTests.swift"; sourceTree = SOURCE_ROOT; };
+		34BD610E8663F0D5DF933B98 /* ProgressStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WaslTests/ProgressStoreTests.swift"; sourceTree = SOURCE_ROOT; };
 		5904BCB16C0C922F51ACE53A /* SchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WaslTests/SchedulerTests.swift"; sourceTree = SOURCE_ROOT; };
 		ED6D0A11DF284194CA5F727A /* TransitionReducerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WaslTests/TransitionReducerTests.swift"; sourceTree = SOURCE_ROOT; };
 		B6F1824BFBD885D4F4ADFE1F /* WaslUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WaslUITests/WaslUITests.swift"; sourceTree = SOURCE_ROOT; };
@@ -45,6 +47,7 @@
 		5853066411295A92CCF4EDAB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Wasl/Resources/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
 		CB061AF191D3DD2D60A19890 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Wasl/Resources/Info.plist"; sourceTree = SOURCE_ROOT; };
 		089A705DF29095DA4A854A29 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A44F6EE4AB56EF7BF265570C /* AppModel.swift */; };
+		42A70B85D46DE6BBD6DF2861 /* DueReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 576E17BE08A59E8A1934BF8D /* DueReminder.swift */; };
 		E3B81D9D91B033774E31C0B5 /* SessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82E46C023BB11DEE5A672045 /* SessionController.swift */; };
 		0F467ABA19423DB21BC7DBBC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D6005FEB20AA1E6164DF78 /* Theme.swift */; };
 		8F97886FB1F7665E0CB5A290 /* WaslApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62D6C744E3E653BF3C8D5483 /* WaslApp.swift */; };
@@ -68,6 +71,7 @@
 		7F5466E71157DAB5AE51744D /* TilawaAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB64FCC337987A09EDEE68EE /* TilawaAdapter.swift */; };
 		DBD31A089840AD1D7DD94480 /* QuranTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BD0A3447BB3BBA69C8ED925 /* QuranTextView.swift */; };
 		8C21A52E2B59C14700343972 /* ContentIntegrityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5BCCADBA744EB800896F4C6 /* ContentIntegrityTests.swift */; };
+		42B3E9F8D3DA4C6FF6FFAF3B /* ProgressStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34BD610E8663F0D5DF933B98 /* ProgressStoreTests.swift */; };
 		3F290C68EF4ECD45C3ECBBF0 /* SchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5904BCB16C0C922F51ACE53A /* SchedulerTests.swift */; };
 		F15022B666F0096DD10EA95A /* TransitionReducerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED6D0A11DF284194CA5F727A /* TransitionReducerTests.swift */; };
 		C5398DE08C588E37DC72D29A /* WaslUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F1824BFBD885D4F4ADFE1F /* WaslUITests.swift */; };
@@ -104,6 +108,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				089A705DF29095DA4A854A29,
+				42A70B85D46DE6BBD6DF2861,
 				E3B81D9D91B033774E31C0B5,
 				0F467ABA19423DB21BC7DBBC,
 				8F97886FB1F7665E0CB5A290,
@@ -160,6 +165,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8C21A52E2B59C14700343972,
+				42B3E9F8D3DA4C6FF6FFAF3B,
 				3F290C68EF4ECD45C3ECBBF0,
 				F15022B666F0096DD10EA95A,
 			);
@@ -257,6 +263,7 @@
 			isa = PBXGroup;
 			children = (
 				A44F6EE4AB56EF7BF265570C,
+				576E17BE08A59E8A1934BF8D,
 				82E46C023BB11DEE5A672045,
 				C9D6005FEB20AA1E6164DF78,
 				62D6C744E3E653BF3C8D5483,
@@ -280,6 +287,7 @@
 				DB64FCC337987A09EDEE68EE,
 				0BD0A3447BB3BBA69C8ED925,
 				D5BCCADBA744EB800896F4C6,
+				34BD610E8663F0D5DF933B98,
 				5904BCB16C0C922F51ACE53A,
 				ED6D0A11DF284194CA5F727A,
 				B6F1824BFBD885D4F4ADFE1F,

@@ -24,6 +24,13 @@ struct SettingsView: View {
                     )
                     Toggle("Quiet mode", isOn: quietBinding)
                     Toggle("Keep screen awake during practice", isOn: awakeBinding)
+                    Stepper(
+                        "Hint pause \(Int(model.progress.preferences().pauseDelay)) seconds",
+                        value: pauseBinding,
+                        in: 2...12,
+                        step: 1
+                    )
+                    Toggle("Remind me when review is due", isOn: remindersBinding)
                 }
                 Section("Privacy") {
                     Text("Practice stays on this device. There is no account, advertising, or remote analytics. Device backups may include local practice history. Downloaded voice models stay in caches and are excluded from backup when the system clears them.")
@@ -86,7 +93,32 @@ struct SettingsView: View {
     private var awakeBinding: Binding<Bool> {
         Binding(
             get: { model.progress.preferences().keepScreenAwake },
-            set: { model.progress.preferences().keepScreenAwake = $0 }
+            set: {
+                model.progress.preferences().keepScreenAwake = $0
+                try? model.progress.savePreferences()
+            }
+        )
+    }
+
+    private var pauseBinding: Binding<Double> {
+        Binding(
+            get: { model.progress.preferences().pauseDelay },
+            set: {
+                model.progress.preferences().pauseDelay = $0
+                try? model.progress.savePreferences()
+            }
+        )
+    }
+
+    private var remindersBinding: Binding<Bool> {
+        Binding(
+            get: { model.progress.preferences().remindersEnabled },
+            set: { enabled in
+                model.progress.preferences().remindersEnabled = enabled
+                try? model.progress.savePreferences()
+                let due = model.dueCount()
+                Task { await DueReminder.refresh(enabled: enabled, dueCount: due) }
+            }
         )
     }
 }

@@ -173,4 +173,20 @@ enum SearchNormalizer {
             || surah.nameTransliterated.lowercased().contains(folded)
             || surah.nameArabic.contains(trimmed)
     }
+
+    static func matchesAyah(query: String, ayah: AyahRecord) -> Bool {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return false }
+        if trimmed == "\(ayah.surah):\(ayah.ayah)" { return true }
+        let foldedQuery = fold(trimmed)
+        if foldedQuery.isEmpty { return false }
+        return fold(ayah.searchKey).contains(foldedQuery) || fold(ayah.text).contains(foldedQuery)
+    }
+
+    static func fold(_ text: String) -> String {
+        let scalars = text.lowercased().unicodeScalars.filter { scalar in
+            scalar != "\u{0640}" && !(0x064B...0x065F).contains(scalar.value) && scalar.value != 0x0670
+        }
+        return String(String.UnicodeScalarView(scalars))
+    }
 }

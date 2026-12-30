@@ -28,7 +28,7 @@ Working name: Wasl. This repository contains only the Wasl iOS app. App sources 
 | 1 Manual core | Simulator tests passed | Covered next-ayah flow, hint ladder, save, scheduler. 18 unit tests and the manual onboarding UI test passed on `iPhone 27.2`. |
 | 2 Voice | Implemented behind capability checks | Tilawa adapter, custom capture, interruption pause, manual fallback. Device validation pending. |
 | 3 Content | Hafs imported | 6236 ayahs, 114 surahs, word-map mismatches: 0. Qalun not enabled. |
-| 4 Experience | Partial | Arabic/English strings, dark colors, iPad split view, history deletion. Device contrast, VoiceOver, and snapshots pending. |
+| 4 Experience | Partial | Arabic/English strings, dark colors, iPad split view, history deletion, saved places, word notes, ayah search, due reminders, hint pause, and quiet mode. Device contrast, VoiceOver, and snapshots pending. |
 | 5 Support | Implemented locally | StoreKit 2 consumables and local `.storekit` file. Sandbox and App Store Connect pending. |
 | 6 Release | Blocked | App icon and export-compliance Info.plist keys are in the project. Signing credentials, physical devices, teacher review, App Store screenshots, privacy audit of a signed binary, and App Store submission are still missing. |
 

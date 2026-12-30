@@ -36,4 +36,14 @@ final class ContentIntegrityTests: XCTestCase {
         XCTAssertEqual(view.accessibilityLabel, String(localized: "Covered continuation"))
         XCTAssertFalse(view.accessibilityLabel?.contains(ayah.sdkWords[0]) ?? true)
     }
+
+    func testSearchFindsSurahAndAyahText() throws {
+        let repository = try BundledEditionRepository.loadFromBundle(Bundle(for: AppModel.self))
+        let bundle = try repository.bundle(for: "hafs-tanzil-uthmani-1.1")
+        let mulk = try XCTUnwrap(bundle.surahs.first { $0.number == 67 })
+        XCTAssertTrue(SearchNormalizer.matches(query: "Mulk", surah: mulk))
+        let ayah = try XCTUnwrap(bundle.ayahs.first { $0.surah == 67 && $0.ayah == 1 })
+        XCTAssertTrue(SearchNormalizer.matchesAyah(query: "67:1", ayah: ayah))
+        XCTAssertTrue(SearchNormalizer.matchesAyah(query: "بسم الله", ayah: ayah))
+    }
 }

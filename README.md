@@ -10,6 +10,8 @@ This repository contains only the Wasl iOS app. Sources live at the repository r
 - Full Tanzil Uthmani 1.1 import, stored verbatim, with a separate search key and a Tilawa word map.
 - Optional on-device Hafs voice following through Tilawa 3.0.0, with telemetry disabled and pronunciation checks off.
 - Arabic and English interface strings. Quran text stays right to left.
+- Search by surah, number, or ayah text. Saved places stay in Review. Word notes can be kept from a voice check.
+- Optional due-review reminders, hint pause, and quiet mode in Settings.
 - Optional consumable tips in Settings. Tips unlock nothing.
 
 Qalun is not enabled. No verified Qalun edition with redistribution rights and reviewer sign-off is bundled. Reference recitation is hidden because no matching audio rights are recorded. There is no advertising. The KFGQPC Quran typeface is not bundled: the official download URL did not return the font file from this environment, so the app uses the system Arabic font until a verified file is added.
