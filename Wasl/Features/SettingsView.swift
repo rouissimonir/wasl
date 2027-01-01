@@ -34,21 +34,28 @@ struct SettingsView: View {
                 }
                 Section("Privacy") {
                     Text("Practice stays on this device. There is no account, advertising, or remote analytics. Device backups may include local practice history. Downloaded voice models stay in caches and are excluded from backup when the system clears them.")
+                        .fixedSize(horizontal: false, vertical: true)
                     Button("Delete practice history", role: .destructive) { confirmHistory = true }
                     Button("Delete downloaded assets", role: .destructive) { confirmAssets = true }
                     Button("Reset preferences", role: .destructive) { confirmPrefs = true }
                 }
                 Section("Text") {
                     Text(model.edition.edition.attribution)
+                        .fixedSize(horizontal: false, vertical: true)
                     Link("Tanzil Project", destination: URL(string: "https://tanzil.net")!)
                     Text("Report a text issue with the edition and verse reference. Audio is not attached.")
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(model.edition.edition.reviewStatus)
                         .font(.footnote)
+                        .waslMutedForeground()
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Section {
                     Button("Support Wasl") { showSupport = true }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .waslBackground()
             .navigationTitle("Settings")
             .sheet(isPresented: $showSupport) { SupportView() }
             .confirmationDialog("Delete practice history?", isPresented: $confirmHistory) {
@@ -129,30 +136,36 @@ struct SupportView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Wasl is free. If it helps your revision, you can make a one-time contribution toward development. Every feature is available whether you contribute or not.")
-                if model.tips.products.isEmpty {
-                    Text(model.tips.statusMessage ?? String(localized: "Loading support options…"))
-                }
-                ForEach(model.tips.products, id: \.id) { product in
-                    Button("\(product.displayName) · \(product.displayPrice)") {
-                        Task { await model.tips.purchase(product) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Wasl is free. If it helps your revision, you can make a one-time contribution toward development. Every feature is available whether you contribute or not.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    if model.tips.products.isEmpty {
+                        Text(model.tips.statusMessage ?? String(localized: "Loading support options…"))
+                            .waslMutedForeground()
                     }
-                    .disabled(model.tips.purchaseInFlight)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .buttonStyle(.bordered)
+                    ForEach(model.tips.products, id: \.id) { product in
+                        Button("\(product.displayName) · \(product.displayPrice)") {
+                            Task { await model.tips.purchase(product) }
+                        }
+                        .buttonStyle(WaslSecondaryButtonStyle())
+                        .disabled(model.tips.purchaseInFlight)
+                    }
+                    if model.tips.pending {
+                        Text("The contribution is pending approval.")
+                    }
+                    if model.tips.thankYou {
+                        Text("Thank you for supporting development.")
+                    }
                 }
-                if model.tips.pending {
-                    Text("The contribution is pending approval.")
-                }
-                if model.tips.thankYou {
-                    Text("Thank you for supporting development.")
-                }
-                Spacer()
+                .padding(24)
             }
-            .padding(24)
+            .waslBackground()
             .navigationTitle("Support Wasl")
-            .toolbar { Button("Close") { dismiss() } }
+            .toolbar {
+                Button("Close") { dismiss() }
+                    .font(.body.weight(.semibold))
+            }
             .task { await model.tips.loadProducts() }
         }
     }

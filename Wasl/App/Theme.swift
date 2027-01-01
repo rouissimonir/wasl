@@ -84,6 +84,30 @@ struct WaslSecondaryButtonStyle: ButtonStyle {
     }
 }
 
+struct WaslUnavailableButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var scheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(scheme == .dark ? Color.waslDarkMuted : Color.waslMuted)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .padding(.horizontal, 16)
+            .background(
+                scheme == .dark ? Color.white.opacity(0.06) : Color.waslInk.opacity(0.06),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(
+                        (scheme == .dark ? Color.waslDarkMuted : Color.waslMuted).opacity(0.35),
+                        style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+                    )
+            )
+    }
+}
+
 struct WaslChipButtonStyle: ButtonStyle {
     var selected: Bool
     @Environment(\.colorScheme) private var scheme

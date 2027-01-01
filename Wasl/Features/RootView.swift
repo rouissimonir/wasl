@@ -47,6 +47,8 @@ struct RootView: View {
                         .tag(tab)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .waslBackground()
             .navigationTitle("Wasl")
         } detail: {
             switch model.selectedTab {

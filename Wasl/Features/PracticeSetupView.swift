@@ -15,6 +15,9 @@ struct PracticeSetupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     searchField
+                    if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        searchResults
+                    }
                     passageCard
                     methodCard
                     voiceCard
@@ -70,6 +73,36 @@ struct PracticeSetupView: View {
                     .stroke(Color.waslTeal.opacity(0.22), lineWidth: 1)
             )
             .accessibilityLabel("Search by surah, number, or ayah")
+    }
+
+    private var searchResults: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Search results")
+                .font(.headline)
+            if filtered.isEmpty {
+                Text("No matching passages.")
+                    .waslMutedForeground()
+            } else {
+                ForEach(filtered) { item in
+                    Button {
+                        surah = item.number
+                    } label: {
+                        HStack {
+                            Text("\(item.number). \(item.nameTransliterated)")
+                                .font(.body.weight(.semibold))
+                            Spacer()
+                            Text(item.nameArabic)
+                                .font(.body)
+                                .environment(\.layoutDirection, .rightToLeft)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(item.number). \(item.nameTransliterated)")
+                }
+            }
+        }
+        .waslCard()
     }
 
     private var passageCard: some View {

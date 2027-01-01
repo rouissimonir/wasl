@@ -30,13 +30,28 @@ struct ReviewView: View {
                     itemsList
                 }
 
-                Button("Practice difficult items") {
-                    practiceDifficult()
+                VStack(spacing: 8) {
+                    if !canPracticeDifficult {
+                        Text(disabledPracticeMessage)
+                            .font(.footnote)
+                            .multilineTextAlignment(.center)
+                            .waslMutedForeground()
+                            .frame(maxWidth: .infinity)
+                    }
+                    if canPracticeDifficult {
+                        Button("Practice difficult items") {
+                            practiceDifficult()
+                        }
+                        .buttonStyle(WaslPrimaryButtonStyle())
+                    } else {
+                        Button("Practice difficult items") {}
+                            .buttonStyle(WaslUnavailableButtonStyle())
+                            .disabled(true)
+                            .accessibilityHint(disabledPracticeMessage)
+                    }
                 }
-                .buttonStyle(WaslPrimaryButtonStyle())
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
-                .disabled(filter == .notes || filtered.isEmpty)
             }
             .waslBackground()
             .navigationTitle("Review")
@@ -116,6 +131,26 @@ struct ReviewView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var canPracticeDifficult: Bool {
+        filter != .notes && !filtered.isEmpty
+    }
+
+    private var disabledPracticeMessage: String {
+        if filter == .notes {
+            return String(localized: "Word notes are reviewed one at a time.")
+        }
+        switch filter {
+        case .due:
+            return String(localized: "Nothing is due, so there are no difficult items to practice.")
+        case .saved:
+            return String(localized: "Save a place first to practice it from here.")
+        case .notes:
+            return String(localized: "Word notes are reviewed one at a time.")
+        case .all:
+            return String(localized: "Practice a transition first to build this list.")
+        }
     }
 
     private var emptyItemsMessage: String {
