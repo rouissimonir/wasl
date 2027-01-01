@@ -118,7 +118,8 @@
     "Voice following could not start. Manual practice is still available." : {"localizations" : {"ar" : {"stringUnit" : {"state" : "translated", "value" : "تعذّر بدء متابعة التلاوة. التدرّب اليدوي ما زال متاحًا."}}}},
     "These results come from your own assessment." : {"localizations" : {"ar" : {"stringUnit" : {"state" : "translated", "value" : "هذه النتائج من تقييمك أنت."}}}},
     "Voice observations are listed separately from self-assessment." : {"localizations" : {"ar" : {"stringUnit" : {"state" : "translated", "value" : "تُعرض ملاحظات التلاوة منفصلة عن التقييم الذاتي."}}}},
-    "Wasl can make mistakes. It does not certify tajweed or replace a qualified teacher." : {"localizations" : {"ar" : {"stringUnit" : {"state" : "translated", "value" : "قد يخطئ وَصْل. وهو لا يشهد بالتجويد ولا يغني عن معلّم مؤهّل."}}}}
+    "Wasl can make mistakes. It does not certify tajweed or replace a qualified teacher." : {"localizations" : {"ar" : {"stringUnit" : {"state" : "translated", "value" : "قد يخطئ وَصْل. وهو لا يشهد بالتجويد ولا يغني عن معلّم مؤهّل."}}}},
+    "You chose to practice without the microphone." : {"localizations" : {"ar" : {"stringUnit" : {"state" : "translated", "value" : "اخترت التدرّب من دون ميكروفون."}}}}
   },
   "version" : "1.0"
 }

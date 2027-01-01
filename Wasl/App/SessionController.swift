@@ -154,8 +154,14 @@ final class SessionController: ObservableObject {
     }
 
     func continueManually() {
+        let skippedSetup = voiceFlow.stage == .downloadNeeded
+            || voiceFlow.stage == .downloading
+            || voiceFlow.stage == .requestingPermission
+            || voiceFlow.needsExplicitResume
         voiceFlow.apply(.continueManually)
-        errorMessage = voiceFlow.fallbackDetail
+        errorMessage = skippedSetup
+            ? String(localized: "You chose to practice without the microphone.")
+            : voiceFlow.fallbackDetail
         listening = false
         phase = .manualPractice
         Task { await engine?.stopAndDrain() }

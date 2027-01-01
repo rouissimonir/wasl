@@ -16,6 +16,9 @@ struct SessionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     voiceStageCard
+                    listeningCard
+                    resumeCard
+                    checkWordCard
 
                     if showsPassage {
                         if session.listening || session.highlightedWord != nil {
@@ -41,61 +44,6 @@ struct SessionView: View {
                         }
 
                         destinationBlock
-                    }
-
-                    if session.listening {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Label("Listening", systemImage: "mic.fill")
-                                .font(.headline)
-                                .accessibilityLabel("Listening")
-                            Text(session.voiceFlow.nextStep)
-                                .font(.subheadline)
-                                .waslMutedForeground()
-                            Button("Pause") { session.pause() }
-                                .buttonStyle(WaslSecondaryButtonStyle())
-                        }
-                        .waslCard()
-                    }
-
-                    if session.voiceFlow.needsExplicitResume {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(session.voiceFlow.title)
-                                .font(.headline)
-                            Text(session.voiceFlow.detail)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(session.voiceFlow.nextStep)
-                                .font(.subheadline)
-                                .waslMutedForeground()
-                            Button("Resume listening") { session.resumeAfterInterruption() }
-                                .buttonStyle(WaslPrimaryButtonStyle())
-                            Button("Continue with manual practice") { session.continueManually() }
-                                .buttonStyle(WaslSecondaryButtonStyle())
-                        }
-                        .waslCard()
-                    }
-
-                    if !session.voiceFlags.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Check this word.")
-                                .font(.headline)
-                            Text("Review with your teacher.")
-                                .font(.subheadline)
-                                .waslMutedForeground()
-                            Text("These notes stay on this device and do not change mastery by themselves.")
-                                .font(.footnote)
-                                .waslMutedForeground()
-                            ForEach(session.voiceFlags) { flag in
-                                Text(flagLabel(flag))
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                            Button("Save note") {
-                                if let flag = session.voiceFlags.first {
-                                    session.saveWordNote(flag)
-                                }
-                            }
-                            .buttonStyle(WaslSecondaryButtonStyle())
-                        }
-                        .waslCard()
                     }
                 }
                 .padding(.horizontal, 20)
@@ -144,6 +92,77 @@ struct SessionView: View {
     private var showsManualActions: Bool {
         let session = model.session
         return session.phase == .manualPractice || session.phase == .listening || session.voiceFlow.stage == .fallbackManual
+    }
+
+    @ViewBuilder
+    private var listeningCard: some View {
+        let session = model.session
+        if session.listening {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Listening", systemImage: "mic.fill")
+                    .font(.headline)
+                    .accessibilityLabel("Listening")
+                Text(session.voiceFlow.detail)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(session.voiceFlow.nextStep)
+                    .font(.subheadline)
+                    .waslMutedForeground()
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Pause") { session.pause() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+            }
+            .waslCard()
+        }
+    }
+
+    @ViewBuilder
+    private var resumeCard: some View {
+        let session = model.session
+        if session.voiceFlow.needsExplicitResume {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(session.voiceFlow.title)
+                    .font(.headline)
+                Text(session.voiceFlow.detail)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(session.voiceFlow.nextStep)
+                    .font(.subheadline)
+                    .waslMutedForeground()
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Resume listening") { session.resumeAfterInterruption() }
+                    .buttonStyle(WaslPrimaryButtonStyle())
+                Button("Continue with manual practice") { session.continueManually() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+            }
+            .waslCard()
+        }
+    }
+
+    @ViewBuilder
+    private var checkWordCard: some View {
+        let session = model.session
+        if !session.voiceFlags.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Check this word.")
+                    .font(.headline)
+                Text("Review with your teacher.")
+                    .font(.subheadline)
+                    .waslMutedForeground()
+                Text("These notes stay on this device and do not change mastery by themselves.")
+                    .font(.footnote)
+                    .waslMutedForeground()
+                ForEach(session.voiceFlags) { flag in
+                    Text(flagLabel(flag))
+                        .font(.subheadline.weight(.semibold))
+                }
+                Button("Save note") {
+                    if let flag = session.voiceFlags.first {
+                        session.saveWordNote(flag)
+                    }
+                }
+                .buttonStyle(WaslSecondaryButtonStyle())
+            }
+            .waslCard()
+        }
     }
 
     @ViewBuilder

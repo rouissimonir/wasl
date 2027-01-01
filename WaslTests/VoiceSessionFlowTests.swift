@@ -127,6 +127,16 @@ final class SessionVoiceStateTests: XCTestCase {
         XCTAssertEqual(session.voiceFlow.stage, .fallbackManual)
     }
 
+    func testSkippingDownloadContinuesWithManualPractice() throws {
+        let session = try makeSession(microphoneGranted: true)
+        session.start(range: PassageRange(surah: 67, startAyah: 1, endAyah: 3), mode: .nextAyah, voice: true)
+        XCTAssertEqual(session.voiceFlow.stage, .downloadNeeded)
+        session.continueManually()
+        XCTAssertEqual(session.phase, .manualPractice)
+        XCTAssertEqual(session.voiceFlow.stage, .fallbackManual)
+        XCTAssertEqual(session.errorMessage, String(localized: "You chose to practice without the microphone."))
+    }
+
     func testPauseAndResumeStartANewListeningSegment() throws {
         let session = try makeSession(microphoneGranted: true)
         session.start(range: PassageRange(surah: 67, startAyah: 1, endAyah: 3), mode: .nextAyah, voice: true)
