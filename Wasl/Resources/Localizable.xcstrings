@@ -53,7 +53,13 @@
       "localizations" : {
         "ar" : { "stringUnit" : { "state" : "translated", "value" : "وَصْل مجاني. إذا أعانك على المراجعة، يمكنك دعم تطويره بمساهمة اختيارية لمرة واحدة. جميع الميزات متاحة للجميع." } }
       }
-    }
+    },
+    "Step %lld of %lld" : { "localizations" : { "ar" : { "stringUnit" : { "state" : "translated", "value" : "الخطوة %lld من %lld" } } } },
+    "Method" : { "localizations" : { "ar" : { "stringUnit" : { "state" : "translated", "value" : "الطريقة" } } } },
+    "Nothing is due. You can still practice a passage." : { "localizations" : { "ar" : { "stringUnit" : { "state" : "translated", "value" : "لا شيء مستحق الآن. يمكنك مع ذلك التدرّب على مقطع." } } } },
+    "Saved places appear here." : { "localizations" : { "ar" : { "stringUnit" : { "state" : "translated", "value" : "تظهر المواضع المحفوظة هنا." } } } },
+    "Word notes appear here after you save one from a practice check." : { "localizations" : { "ar" : { "stringUnit" : { "state" : "translated", "value" : "تظهر ملاحظات الكلمات هنا بعد حفظها من مراجعة أثناء التدرّب." } } } },
+    "Review items appear here after you practice a transition." : { "localizations" : { "ar" : { "stringUnit" : { "state" : "translated", "value" : "تظهر مواضع المراجعة هنا بعد التدرّب على انتقال." } } } }
   },
   "version" : "1.0"
 }

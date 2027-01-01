@@ -7,96 +7,78 @@ struct SessionView: View {
 
     var body: some View {
         let session = model.session
-        VStack(spacing: 16) {
-            HStack {
-                Button("Close") { session.showCloseChoices = true }
-                Spacer()
-                VStack {
-                    Text(title)
-                        .font(.headline)
-                    Text(session.listening ? "Hafs · Listening" : "Hafs · Manual")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button(session.phase == .interrupted ? "Resume" : "Pause") {
-                    if session.phase == .interrupted {
-                        session.resumeAfterInterruption()
-                    } else {
-                        session.pause()
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if session.phase == .preparing {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ProgressView(value: session.downloadProgress)
+                            Text("Preparing on-device voice following")
+                                .font(.subheadline)
+                                .waslMutedForeground()
+                        }
+                        .waslCard()
+                    }
+
+                    if let source = session.source {
+                        QuranTextView(
+                            ayah: source,
+                            fontSize: model.progress.preferences().fontSize,
+                            revealedSDKWords: source.sdkWordCount,
+                            hideAllSDKWords: false,
+                            highlightSDKWord: session.highlightedWord,
+                            ink: ink,
+                            cover: cover
+                        )
+                        .frame(minHeight: 80)
+                        .waslCard()
+                    }
+
+                    destinationBlock
+
+                    if session.listening {
+                        VStack(spacing: 10) {
+                            Label("Listening", systemImage: "mic.fill")
+                                .font(.headline)
+                                .accessibilityLabel("Listening")
+                            Button("Stop listening") { session.pause() }
+                                .buttonStyle(WaslSecondaryButtonStyle())
+                        }
+                        .waslCard()
+                    }
+
+                    if !session.voiceFlags.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Check this word.")
+                                .font(.headline)
+                            Text("Review with your teacher.")
+                                .font(.subheadline)
+                                .waslMutedForeground()
+                            Button("Save note") {
+                                if let flag = session.voiceFlags.first {
+                                    session.saveWordNote(flag)
+                                }
+                            }
+                            .buttonStyle(WaslSecondaryButtonStyle())
+                        }
+                        .waslCard()
                     }
                 }
-            }
-            .padding(.horizontal)
-
-            if session.phase == .preparing {
-                ProgressView(value: session.downloadProgress)
-                Text("Preparing on-device voice following")
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
             }
 
-            if let source = session.source {
-                QuranTextView(
-                    ayah: source,
-                    fontSize: model.progress.preferences().fontSize,
-                    revealedSDKWords: source.sdkWordCount,
-                    hideAllSDKWords: false,
-                    highlightSDKWord: session.highlightedWord,
-                    ink: ink,
-                    cover: cover
-                )
-                .frame(minHeight: 80)
-            }
-
-            destinationBlock
-
-            if session.listening {
-                Label("Listening", systemImage: "mic.fill")
-                    .accessibilityLabel("Listening")
-                Button("Stop listening") { session.pause() }
-                    .frame(minHeight: 44)
-            }
-
-            if !session.voiceFlags.isEmpty {
-                Text("Check this word.")
-                    .font(.footnote)
-                Text("Review with your teacher.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Button("Save note") {
-                    if let flag = session.voiceFlags.first {
-                        session.saveWordNote(flag)
-                    }
-                }
-                .frame(minHeight: 44)
-            }
-
-            Spacer()
-
-            HStack {
-                Button("Hint") { session.tapHint() }
-                    .frame(minWidth: 88, minHeight: 44)
-                    .background(session.emphasizeHint ? Color.waslGold.opacity(0.25) : Color.clear, in: Capsule())
-                Button("Save place") { session.savePlace() }
-                    .frame(minHeight: 44)
-                Button("Reveal") { session.reveal() }
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-
-            if session.mode == .nextAyah || session.needsSelfAssessment || session.phase == .manualPractice {
-                HStack {
-                    Button("I remembered") { session.remembered() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.waslTeal)
-                    Button("Practice again") { session.practiceAgain() }
-                }
-                .frame(minHeight: 44)
-            }
-
-            Button("Finish") { session.finish() }
-                .padding(.bottom)
+            actionBar
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
         }
-        .padding(.top)
+        .waslBackground()
         .confirmationDialog("Leave this attempt?", isPresented: Binding(
             get: { session.showCloseChoices },
             set: { session.showCloseChoices = $0 }
@@ -118,6 +100,61 @@ struct SessionView: View {
         }
     }
 
+    private var header: some View {
+        let session = model.session
+        return HStack(alignment: .center, spacing: 12) {
+            Button("Close") { session.showCloseChoices = true }
+                .font(.body.weight(.semibold))
+                .frame(minHeight: 44)
+            Spacer()
+            VStack(spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                Text(session.listening ? "Hafs · Listening" : "Hafs · Manual")
+                    .font(.caption.weight(.semibold))
+                    .waslMutedForeground()
+            }
+            Spacer()
+            Button(session.phase == .interrupted ? "Resume" : "Pause") {
+                if session.phase == .interrupted {
+                    session.resumeAfterInterruption()
+                } else {
+                    session.pause()
+                }
+            }
+            .font(.body.weight(.semibold))
+            .frame(minHeight: 44)
+        }
+    }
+
+    private var actionBar: some View {
+        let session = model.session
+        return VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Button("Hint") { session.tapHint() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+                    .background(session.emphasizeHint ? Color.waslGold.opacity(0.25) : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Button("Save place") { session.savePlace() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+                Button("Reveal") { session.reveal() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+            }
+
+            if session.mode == .nextAyah || session.needsSelfAssessment || session.phase == .manualPractice {
+                HStack(spacing: 8) {
+                    Button("I remembered") { session.remembered() }
+                        .buttonStyle(WaslPrimaryButtonStyle())
+                    Button("Practice again") { session.practiceAgain() }
+                        .buttonStyle(WaslSecondaryButtonStyle())
+                }
+            }
+
+            Button("Finish") { session.finish() }
+                .buttonStyle(WaslSecondaryButtonStyle())
+        }
+    }
+
     @ViewBuilder
     private var destinationBlock: some View {
         let session = model.session
@@ -131,25 +168,29 @@ struct SessionView: View {
                 ink: ink,
                 cover: cover
             )
+            .waslCard()
         } else if let destination = session.destination {
             let page = destination.page.map { "Page \($0)" }
             let presentation = HintLadder.presentation(for: destination, requested: session.hint, pageLabel: page)
-            if let cue = presentation.locationCue {
-                Text(cue)
-                    .font(.headline)
-                    .accessibilityLabel("Location cue \(cue)")
+            VStack(alignment: .leading, spacing: 10) {
+                if let cue = presentation.locationCue {
+                    Text(cue)
+                        .font(.headline)
+                        .accessibilityLabel("Location cue \(cue)")
+                }
+                QuranTextView(
+                    ayah: destination,
+                    fontSize: model.progress.preferences().fontSize,
+                    revealedSDKWords: presentation.revealedSDKWords,
+                    hideAllSDKWords: presentation.revealedSDKWords == 0,
+                    highlightSDKWord: nil,
+                    ink: ink,
+                    cover: cover
+                )
+                .frame(minHeight: 88)
+                .accessibilityHint("Covered text stays hidden until you reveal it.")
             }
-            QuranTextView(
-                ayah: destination,
-                fontSize: model.progress.preferences().fontSize,
-                revealedSDKWords: presentation.revealedSDKWords,
-                hideAllSDKWords: presentation.revealedSDKWords == 0,
-                highlightSDKWord: nil,
-                ink: ink,
-                cover: cover
-            )
-            .frame(minHeight: 88)
-            .accessibilityHint("Covered text stays hidden until you reveal it.")
+            .waslCard()
         }
     }
 

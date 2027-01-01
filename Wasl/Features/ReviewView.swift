@@ -13,56 +13,121 @@ struct ReviewView: View {
 
     var body: some View {
         NavigationStack {
-            VStack {
+            VStack(spacing: 0) {
                 Picker("Filter", selection: $filter) {
                     ForEach(Filter.allCases, id: \.self) { item in
                         Text(item.rawValue).tag(item)
                     }
                 }
                 .pickerStyle(.segmented)
-                .padding()
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
 
                 if filter == .notes {
-                    List(openNotes) { note in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(noteLabel(note))
-                                .font(.headline)
-                            Text(note.category)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Button("Mark reviewed") {
-                                try? model.progress.resolveWordNote(note)
-                            }
-                            .font(.caption)
-                        }
-                        .padding(.vertical, 4)
-                    }
+                    notesList
                 } else {
-                    List(filtered, id: \.boundaryKey) { item in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(label(for: item.boundaryKey))
-                                .font(.headline)
-                            Text("Last prompt: \(item.lastHintLevel) · Next due: \(item.dueDay)")
-                                .font(.subheadline)
-                            HStack {
-                                Button("Retry") { retry(item) }
-                                Button("I was pausing") { markLatest(item, ignored: true) }
-                                Button("Tracking was wrong") { markLatest(item, ignored: true) }
-                                Button("Remove from review") { try? model.progress.removeBoundary(item.boundaryKey) }
-                            }
-                            .font(.caption)
-                        }
-                        .padding(.vertical, 4)
-                    }
+                    itemsList
                 }
 
                 Button("Practice difficult items") {
                     practiceDifficult()
                 }
-                .padding()
+                .buttonStyle(WaslPrimaryButtonStyle())
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
                 .disabled(filter == .notes || filtered.isEmpty)
             }
+            .waslBackground()
             .navigationTitle("Review")
+        }
+    }
+
+    private var notesList: some View {
+        Group {
+            if openNotes.isEmpty {
+                emptyState("Word notes appear here after you save one from a practice check.")
+            } else {
+                List(openNotes) { note in
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(noteLabel(note))
+                            .font(.headline)
+                        Text(note.category)
+                            .font(.subheadline)
+                            .waslMutedForeground()
+                        Button("Mark reviewed") {
+                            try? model.progress.resolveWordNote(note)
+                        }
+                        .buttonStyle(WaslSecondaryButtonStyle())
+                    }
+                    .padding(.vertical, 8)
+                    .listRowBackground(Color.clear)
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        }
+    }
+
+    private var itemsList: some View {
+        Group {
+            if filtered.isEmpty {
+                emptyState(emptyItemsMessage)
+            } else {
+                List(filtered, id: \.boundaryKey) { item in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(label(for: item.boundaryKey))
+                            .font(.headline)
+                        Text("Last prompt: \(item.lastHintLevel) · Next due: \(item.dueDay)")
+                            .font(.subheadline)
+                            .waslMutedForeground()
+                        VStack(spacing: 8) {
+                            HStack(spacing: 8) {
+                                Button("Retry") { retry(item) }
+                                    .buttonStyle(WaslSecondaryButtonStyle())
+                                Button("I was pausing") { markLatest(item, ignored: true) }
+                                    .buttonStyle(WaslSecondaryButtonStyle())
+                            }
+                            HStack(spacing: 8) {
+                                Button("Tracking was wrong") { markLatest(item, ignored: true) }
+                                    .buttonStyle(WaslSecondaryButtonStyle())
+                                Button("Remove from review") { try? model.progress.removeBoundary(item.boundaryKey) }
+                                    .buttonStyle(WaslSecondaryButtonStyle())
+                            }
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    .listRowBackground(Color.clear)
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        }
+    }
+
+    private func emptyState(_ message: String) -> some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Text(message)
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .waslMutedForeground()
+                .padding(.horizontal, 32)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var emptyItemsMessage: String {
+        switch filter {
+        case .due:
+            return String(localized: "Nothing is due. You can still practice a passage.")
+        case .saved:
+            return String(localized: "Saved places appear here.")
+        case .notes:
+            return String(localized: "Word notes appear here after you save one from a practice check.")
+        case .all:
+            return String(localized: "Review items appear here after you practice a transition.")
         }
     }
 

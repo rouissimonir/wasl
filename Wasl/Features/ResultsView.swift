@@ -20,10 +20,10 @@ struct ResultsView: View {
                 model.session.phase = .idle
                 model.session.results = nil
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.waslTeal)
+            .buttonStyle(WaslPrimaryButtonStyle())
             Spacer()
         }
         .padding(24)
+        .waslBackground()
     }
 }

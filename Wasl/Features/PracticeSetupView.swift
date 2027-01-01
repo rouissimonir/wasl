@@ -12,39 +12,25 @@ struct PracticeSetupView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                TextField("Search by surah, number, or ayah", text: $query)
-                Picker("Surah", selection: $surah) {
-                    ForEach(filtered) { item in
-                        Text("\(item.number). \(item.nameTransliterated) · \(item.nameArabic)").tag(item.number)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    searchField
+                    passageCard
+                    methodCard
+                    voiceCard
+                    if model.edition.edition.capabilities.referenceAudio {
+                        Text("Listen then recite")
+                            .waslCard()
                     }
+                    Button("Begin") {
+                        begin()
+                    }
+                    .buttonStyle(WaslPrimaryButtonStyle())
+                    .disabled(mode == .nextAyah && endAyah <= startAyah)
                 }
-                let count = model.edition.surahs.first { $0.number == surah }?.ayahCount ?? 1
-                Stepper("Start ayah \(startAyah)", value: $startAyah, in: 1...count)
-                Stepper("End ayah \(endAyah)", value: $endAyah, in: startAyah...count)
-                Picker("Method", selection: $mode) {
-                    Text("Follow").tag(PracticeMode.follow)
-                    Text("From memory").tag(PracticeMode.fromMemory)
-                    Text("Next ayah").tag(PracticeMode.nextAyah)
-                }
-                if model.edition.edition.capabilities.referenceAudio {
-                    Text("Listen then recite")
-                }
-                Toggle("Follow my recitation", isOn: $voice)
-                    .disabled(!model.edition.edition.capabilities.voiceTracking)
-                Button("Begin") {
-                    let end = mode == .nextAyah ? max(endAyah, startAyah + 1) : endAyah
-                    model.progress.preferences().lastSurah = surah
-                    model.progress.preferences().lastStartAyah = startAyah
-                    model.progress.preferences().lastEndAyah = end
-                    model.session.start(
-                        range: PassageRange(surah: surah, startAyah: startAyah, endAyah: end),
-                        mode: mode,
-                        voice: voice
-                    )
-                }
-                .disabled(mode == .nextAyah && endAyah <= startAyah)
+                .padding(24)
             }
+            .waslBackground()
             .navigationTitle("Practice")
             .onChange(of: surah) { _, newValue in
                 let count = model.edition.surahs.first { $0.number == newValue }?.ayahCount ?? 1
@@ -70,6 +56,67 @@ struct PracticeSetupView: View {
                 }
             }
         }
+    }
+
+    private var searchField: some View {
+        TextField("Search by surah, number, or ayah", text: $query)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Color.waslTeal.opacity(0.22), lineWidth: 1)
+            )
+            .accessibilityLabel("Search by surah, number, or ayah")
+    }
+
+    private var passageCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("Surah", selection: $surah) {
+                ForEach(filtered) { item in
+                    Text("\(item.number). \(item.nameTransliterated) · \(item.nameArabic)").tag(item.number)
+                }
+            }
+            .pickerStyle(.menu)
+            let count = model.edition.surahs.first { $0.number == surah }?.ayahCount ?? 1
+            Stepper("Start ayah \(startAyah)", value: $startAyah, in: 1...count)
+            Stepper("End ayah \(endAyah)", value: $endAyah, in: startAyah...count)
+        }
+        .waslCard()
+    }
+
+    private var methodCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Method")
+                .font(.headline)
+            Picker("Method", selection: $mode) {
+                Text("Follow").tag(PracticeMode.follow)
+                Text("From memory").tag(PracticeMode.fromMemory)
+                Text("Next ayah").tag(PracticeMode.nextAyah)
+            }
+            .pickerStyle(.segmented)
+        }
+        .waslCard()
+    }
+
+    private var voiceCard: some View {
+        Toggle("Follow my recitation", isOn: $voice)
+            .disabled(!model.edition.edition.capabilities.voiceTracking)
+            .waslCard()
+    }
+
+    private func begin() {
+        let end = mode == .nextAyah ? max(endAyah, startAyah + 1) : endAyah
+        model.progress.preferences().lastSurah = surah
+        model.progress.preferences().lastStartAyah = startAyah
+        model.progress.preferences().lastEndAyah = end
+        model.session.start(
+            range: PassageRange(surah: surah, startAyah: startAyah, endAyah: end),
+            mode: mode,
+            voice: voice
+        )
     }
 
     private var filtered: [SurahRecord] {

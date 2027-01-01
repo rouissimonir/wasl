@@ -23,19 +23,18 @@ struct TodayView: View {
                             .font(.title3)
                     }
                     Button("Start") { startDueOrLast() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.waslTeal)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .buttonStyle(WaslPrimaryButtonStyle())
                     Button("Resume") { startLast() }
-                        .frame(minHeight: 44)
+                        .buttonStyle(WaslSecondaryButtonStyle())
                     Button("Choose a passage") { model.selectedTab = .practice }
-                        .frame(minHeight: 44)
+                        .buttonStyle(WaslSecondaryButtonStyle())
                 }
                 .padding()
                 .background(Color.waslTeal.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
                 Spacer()
             }
             .padding(24)
+            .waslBackground()
             .navigationTitle("Today")
         }
     }

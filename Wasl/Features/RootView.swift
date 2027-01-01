@@ -19,6 +19,7 @@ struct RootView: View {
             }
         }
         .waslBackground()
+        .tint(.waslTeal)
         .overlay(alignment: .top) {
             if let error = model.loadError {
                 Text(error)
