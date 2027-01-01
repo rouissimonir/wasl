@@ -135,9 +135,17 @@ struct PracticeSetupView: View {
     }
 
     private var voiceCard: some View {
-        Toggle("Follow my recitation", isOn: $voice)
-            .disabled(!model.edition.edition.capabilities.voiceTracking)
-            .waslCard()
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle("Follow my recitation", isOn: $voice)
+                .disabled(!model.edition.edition.capabilities.voiceTracking)
+            Text(model.edition.edition.capabilities.voiceTracking
+                 ? String(localized: "Voice following stays on this device. The first use may download about 41.7 MB. Pronunciation is not graded.")
+                 : String(localized: "Voice following is unavailable. Manual practice is still available."))
+                .font(.footnote)
+                .waslMutedForeground()
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .waslCard()
     }
 
     private func begin() {

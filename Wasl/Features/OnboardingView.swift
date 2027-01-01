@@ -109,7 +109,7 @@ struct OnboardingView: View {
                     Stepper("End \(endAyah)", value: $endAyah, in: startAyah...count)
                 }
                 .waslCard()
-                Text("Wasl processes recitation on this device. The first voice model download is about 42 MB.")
+                Text("Wasl processes recitation on this device. The first voice model download is about 41.7 MB. Pronunciation is not graded.")
                     .font(.footnote)
                     .waslMutedForeground()
                     .fixedSize(horizontal: false, vertical: true)

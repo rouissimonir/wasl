@@ -15,38 +15,60 @@ struct SessionView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if session.phase == .preparing {
+                    voiceStageCard
+
+                    if showsPassage {
+                        if session.listening || session.highlightedWord != nil {
+                            Text(session.passageProgressLabel)
+                                .font(.subheadline.weight(.semibold))
+                                .waslMutedForeground()
+                                .accessibilityLabel(session.passageProgressLabel)
+                        }
+
+                        if let source = session.source {
+                            QuranTextView(
+                                ayah: source,
+                                fontSize: model.progress.preferences().fontSize,
+                                revealedSDKWords: source.sdkWordCount,
+                                hideAllSDKWords: false,
+                                highlightSDKWord: session.followedAyah == source.ayah ? session.highlightedWord : nil,
+                                checkSDKWords: session.flags(for: source.ayah),
+                                ink: ink,
+                                cover: cover
+                            )
+                            .frame(minHeight: 80)
+                            .waslCard()
+                        }
+
+                        destinationBlock
+                    }
+
+                    if session.listening {
                         VStack(alignment: .leading, spacing: 10) {
-                            ProgressView(value: session.downloadProgress)
-                            Text("Preparing on-device voice following")
+                            Label("Listening", systemImage: "mic.fill")
+                                .font(.headline)
+                                .accessibilityLabel("Listening")
+                            Text(session.voiceFlow.nextStep)
                                 .font(.subheadline)
                                 .waslMutedForeground()
+                            Button("Pause") { session.pause() }
+                                .buttonStyle(WaslSecondaryButtonStyle())
                         }
                         .waslCard()
                     }
 
-                    if let source = session.source {
-                        QuranTextView(
-                            ayah: source,
-                            fontSize: model.progress.preferences().fontSize,
-                            revealedSDKWords: source.sdkWordCount,
-                            hideAllSDKWords: false,
-                            highlightSDKWord: session.highlightedWord,
-                            ink: ink,
-                            cover: cover
-                        )
-                        .frame(minHeight: 80)
-                        .waslCard()
-                    }
-
-                    destinationBlock
-
-                    if session.listening {
-                        VStack(spacing: 10) {
-                            Label("Listening", systemImage: "mic.fill")
+                    if session.voiceFlow.needsExplicitResume {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(session.voiceFlow.title)
                                 .font(.headline)
-                                .accessibilityLabel("Listening")
-                            Button("Stop listening") { session.pause() }
+                            Text(session.voiceFlow.detail)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(session.voiceFlow.nextStep)
+                                .font(.subheadline)
+                                .waslMutedForeground()
+                            Button("Resume listening") { session.resumeAfterInterruption() }
+                                .buttonStyle(WaslPrimaryButtonStyle())
+                            Button("Continue with manual practice") { session.continueManually() }
                                 .buttonStyle(WaslSecondaryButtonStyle())
                         }
                         .waslCard()
@@ -59,6 +81,13 @@ struct SessionView: View {
                             Text("Review with your teacher.")
                                 .font(.subheadline)
                                 .waslMutedForeground()
+                            Text("These notes stay on this device and do not change mastery by themselves.")
+                                .font(.footnote)
+                                .waslMutedForeground()
+                            ForEach(session.voiceFlags) { flag in
+                                Text(flagLabel(flag))
+                                    .font(.subheadline.weight(.semibold))
+                            }
                             Button("Save note") {
                                 if let flag = session.voiceFlags.first {
                                     session.saveWordNote(flag)
@@ -73,10 +102,17 @@ struct SessionView: View {
                 .padding(.bottom, 16)
             }
 
-            actionBar
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 16)
+            if showsManualActions {
+                actionBar
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
+            } else {
+                Button("Finish") { session.finish() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 16)
+            }
         }
         .waslBackground()
         .confirmationDialog("Leave this attempt?", isPresented: Binding(
@@ -100,6 +136,100 @@ struct SessionView: View {
         }
     }
 
+    private var showsPassage: Bool {
+        let stage = model.session.voiceFlow.stage
+        return stage == .idle || stage == .listening || stage == .paused || stage == .interrupted || stage == .fallbackManual || model.session.phase == .manualPractice || model.session.phase == .listening
+    }
+
+    private var showsManualActions: Bool {
+        let session = model.session
+        return session.phase == .manualPractice || session.phase == .listening || session.voiceFlow.stage == .fallbackManual
+    }
+
+    @ViewBuilder
+    private var voiceStageCard: some View {
+        let session = model.session
+        switch session.voiceFlow.stage {
+        case .downloadNeeded:
+            stageCard(
+                title: session.voiceFlow.title,
+                detail: session.voiceFlow.detail,
+                next: session.voiceFlow.nextStep
+            ) {
+                Text("If the model is already on this device, this step finishes quickly.")
+                    .font(.footnote)
+                    .waslMutedForeground()
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Download and continue") { session.startVoiceDownload() }
+                    .buttonStyle(WaslPrimaryButtonStyle())
+                Button("Practice without microphone") { session.continueManually() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+            }
+        case .downloading:
+            stageCard(
+                title: session.voiceFlow.title,
+                detail: session.voiceFlow.detail,
+                next: session.voiceFlow.nextStep
+            ) {
+                ProgressView(value: session.downloadProgress)
+                Text("\(Int(session.downloadProgress * 100))%")
+                    .font(.subheadline.weight(.semibold))
+                    .waslMutedForeground()
+            }
+        case .downloadFailed:
+            stageCard(
+                title: session.voiceFlow.title,
+                detail: session.voiceFlow.detail,
+                next: session.voiceFlow.nextStep
+            ) {
+                Button("Retry download") { session.retryVoiceDownload() }
+                    .buttonStyle(WaslPrimaryButtonStyle())
+                Button("Continue with manual practice") { session.continueManually() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+            }
+        case .requestingPermission:
+            stageCard(
+                title: session.voiceFlow.title,
+                detail: session.voiceFlow.detail,
+                next: session.voiceFlow.nextStep
+            ) {
+                Button("Allow microphone") { session.requestMicrophoneAndListen() }
+                    .buttonStyle(WaslPrimaryButtonStyle())
+                Button("Practice without microphone") { session.continueManually() }
+                    .buttonStyle(WaslSecondaryButtonStyle())
+            }
+        case .fallbackManual:
+            stageCard(
+                title: session.voiceFlow.title,
+                detail: session.errorMessage ?? session.voiceFlow.fallbackDetail,
+                next: session.voiceFlow.nextStep
+            ) { EmptyView() }
+        case .idle, .listening, .paused, .interrupted:
+            EmptyView()
+        }
+    }
+
+    private func stageCard<Actions: View>(
+        title: String,
+        detail: String,
+        next: String,
+        @ViewBuilder actions: () -> Actions
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(detail)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(next)
+                .font(.subheadline)
+                .waslMutedForeground()
+                .fixedSize(horizontal: false, vertical: true)
+            actions()
+        }
+        .waslCard()
+    }
+
     private var header: some View {
         let session = model.session
         return HStack(alignment: .center, spacing: 12) {
@@ -111,20 +241,38 @@ struct SessionView: View {
                 Text(title)
                     .font(.headline)
                     .multilineTextAlignment(.center)
-                Text(session.listening ? "Hafs · Listening" : "Hafs · Manual")
+                Text(headerStatus)
                     .font(.caption.weight(.semibold))
                     .waslMutedForeground()
             }
             Spacer()
-            Button(session.phase == .interrupted ? "Resume" : "Pause") {
-                if session.phase == .interrupted {
-                    session.resumeAfterInterruption()
-                } else {
-                    session.pause()
-                }
+            if session.listening {
+                Button("Pause") { session.pause() }
+                    .font(.body.weight(.semibold))
+                    .frame(minHeight: 44)
+            } else if session.voiceFlow.needsExplicitResume {
+                Button("Resume") { session.resumeAfterInterruption() }
+                    .font(.body.weight(.semibold))
+                    .frame(minHeight: 44)
+            } else {
+                Color.clear.frame(width: 64, height: 44)
             }
-            .font(.body.weight(.semibold))
-            .frame(minHeight: 44)
+        }
+    }
+
+    private var headerStatus: String {
+        let session = model.session
+        switch session.voiceFlow.stage {
+        case .listening:
+            return String(localized: "Hafs · Listening")
+        case .paused:
+            return String(localized: "Hafs · Paused")
+        case .interrupted:
+            return String(localized: "Hafs · Interrupted")
+        case .downloadNeeded, .downloading, .downloadFailed, .requestingPermission:
+            return String(localized: "Hafs · Voice")
+        case .fallbackManual, .idle:
+            return session.listening ? String(localized: "Hafs · Listening") : String(localized: "Hafs · Manual")
         }
     }
 
@@ -164,7 +312,8 @@ struct SessionView: View {
                 fontSize: model.progress.preferences().fontSize,
                 revealedSDKWords: destination.sdkWordCount,
                 hideAllSDKWords: false,
-                highlightSDKWord: nil,
+                highlightSDKWord: session.followedAyah == destination.ayah ? session.highlightedWord : nil,
+                checkSDKWords: session.flags(for: destination.ayah),
                 ink: ink,
                 cover: cover
             )
@@ -183,7 +332,8 @@ struct SessionView: View {
                     fontSize: model.progress.preferences().fontSize,
                     revealedSDKWords: presentation.revealedSDKWords,
                     hideAllSDKWords: presentation.revealedSDKWords == 0,
-                    highlightSDKWord: nil,
+                    highlightSDKWord: session.followedAyah == destination.ayah ? session.highlightedWord : nil,
+                    checkSDKWords: session.flags(for: destination.ayah),
                     ink: ink,
                     cover: cover
                 )
@@ -197,6 +347,11 @@ struct SessionView: View {
     private var title: String {
         let name = model.edition.surahs.first { $0.number == model.session.range.surah }?.nameTransliterated ?? ""
         return "\(name) \(model.session.range.startAyah)–\(model.session.range.endAyah)"
+    }
+
+    private func flagLabel(_ flag: VoiceFlag) -> String {
+        let name = model.edition.surahs.first { $0.number == flag.surah }?.nameTransliterated ?? "Surah"
+        return "\(name) \(flag.ayah) · word \(flag.word)"
     }
 
     private var ink: UIColor {

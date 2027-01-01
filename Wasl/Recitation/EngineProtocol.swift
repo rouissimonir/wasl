@@ -59,10 +59,12 @@ final class SimulatedRecitationEngine: RecitationEngine {
         modelSha256: nil,
         pronunciationSupported: false
     )
+    var prepareError: Error?
     private var continuation: AsyncStream<EngineObservation>.Continuation?
     private var segmentID = UUID()
 
     func prepare(progress: @escaping @Sendable (Double, String) -> Void) async throws {
+        if let prepareError { throw prepareError }
         progress(1, "simulated")
     }
 

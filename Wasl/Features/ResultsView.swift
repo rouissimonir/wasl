@@ -25,6 +25,9 @@ struct ResultsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .waslCard()
+
+                wordsToCheckCard(results)
+
                 Button("Done") {
                     model.session.phase = .idle
                     model.session.results = nil
@@ -34,5 +37,40 @@ struct ResultsView: View {
             .padding(24)
         }
         .waslBackground()
+    }
+
+    @ViewBuilder
+    private func wordsToCheckCard(_ results: SessionResults) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Words to check")
+                .font(.headline)
+            if results.wordsToCheck.isEmpty {
+                Text("No words were marked to check.")
+                    .waslMutedForeground()
+            } else {
+                Text("These notes stay on this device and do not change mastery by themselves.")
+                    .font(.footnote)
+                    .waslMutedForeground()
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(results.wordsToCheck) { flag in
+                    Text(flagLabel(flag))
+                        .font(.subheadline.weight(.semibold))
+                }
+                Button("Save all as word notes") {
+                    model.session.saveAllWordNotes()
+                }
+                .buttonStyle(WaslSecondaryButtonStyle())
+                Button("Practice these words again") {
+                    model.session.practiceFlaggedWords()
+                }
+                .buttonStyle(WaslPrimaryButtonStyle())
+            }
+        }
+        .waslCard()
+    }
+
+    private func flagLabel(_ flag: VoiceFlag) -> String {
+        let name = model.edition.surahs.first { $0.number == flag.surah }?.nameTransliterated ?? "Surah"
+        return "\(name) \(flag.ayah) · word \(flag.word)"
     }
 }
