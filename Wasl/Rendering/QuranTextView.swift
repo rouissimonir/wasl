@@ -7,6 +7,7 @@ struct QuranTextView: UIViewRepresentable {
     var revealedSDKWords: Int
     var hideAllSDKWords: Bool
     var highlightSDKWord: Int?
+    var checkSDKWords: Set<Int> = []
     var ink: UIColor
     var cover: UIColor
 
@@ -30,6 +31,7 @@ struct QuranTextView: UIViewRepresentable {
             revealedSDKWords: revealedSDKWords,
             hideAllSDKWords: hideAllSDKWords,
             highlightSDKWord: highlightSDKWord,
+            checkSDKWords: checkSDKWords,
             ink: ink,
             cover: cover
         )
@@ -46,6 +48,7 @@ final class QuranCoverTextView: UITextView {
         revealedSDKWords: Int,
         hideAllSDKWords: Bool,
         highlightSDKWord: Int?,
+        checkSDKWords: Set<Int> = [],
         ink: UIColor,
         cover: UIColor
     ) {
@@ -80,7 +83,11 @@ final class QuranCoverTextView: UITextView {
                 } else {
                     accessibilityParts.append(token.text)
                     if sdk == highlightSDKWord {
-                        attributed.addAttribute(.backgroundColor, value: UIColor.systemTeal.withAlphaComponent(0.18), range: range)
+                        attributed.addAttribute(.backgroundColor, value: UIColor.systemTeal.withAlphaComponent(0.22), range: range)
+                    }
+                    if checkSDKWords.contains(sdk) {
+                        attributed.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: range)
+                        attributed.addAttribute(.underlineColor, value: UIColor(red: 170 / 255, green: 128 / 255, blue: 56 / 255, alpha: 1), range: range)
                     }
                 }
             } else if token.kind == "marker" {

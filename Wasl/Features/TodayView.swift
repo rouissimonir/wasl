@@ -5,37 +5,41 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    Text("Hafs")
-                        .font(.headline)
-                    Spacer()
-                    Text(passageLabel)
-                        .foregroundStyle(.secondary)
-                }
-                let due = model.dueCount()
-                VStack(alignment: .leading, spacing: 12) {
-                    if due > 0 {
-                        Text("\(due) transitions ready")
-                            .font(.title.weight(.semibold))
-                    } else {
-                        Text("Nothing is due. You can still practice a passage.")
-                            .font(.title3)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack {
+                        Text("Hafs")
+                            .font(.headline)
+                        Spacer()
+                        Text(passageLabel)
+                            .font(.subheadline.weight(.semibold))
+                            .waslMutedForeground()
                     }
-                    Button("Start") { startDueOrLast() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.waslTeal)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                    Button("Resume") { startLast() }
-                        .frame(minHeight: 44)
-                    Button("Choose a passage") { model.selectedTab = .practice }
-                        .frame(minHeight: 44)
+                    .waslCard()
+
+                    let due = model.dueCount()
+                    VStack(alignment: .leading, spacing: 14) {
+                        if due > 0 {
+                            Text("\(due) transitions ready")
+                                .font(.title.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            Text("Nothing is due. You can still practice a passage.")
+                                .font(.title3)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Button("Start") { startDueOrLast() }
+                            .buttonStyle(WaslPrimaryButtonStyle())
+                        Button("Resume") { startLast() }
+                            .buttonStyle(WaslSecondaryButtonStyle())
+                        Button("Choose a passage") { model.selectedTab = .practice }
+                            .buttonStyle(WaslSecondaryButtonStyle())
+                    }
+                    .waslCard()
                 }
-                .padding()
-                .background(Color.waslTeal.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-                Spacer()
+                .padding(24)
             }
-            .padding(24)
+            .waslBackground()
             .navigationTitle("Today")
         }
     }

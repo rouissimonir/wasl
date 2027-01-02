@@ -19,6 +19,7 @@ struct RootView: View {
             }
         }
         .waslBackground()
+        .tint(.waslTeal)
         .overlay(alignment: .top) {
             if let error = model.loadError {
                 Text(error)
@@ -46,6 +47,8 @@ struct RootView: View {
                         .tag(tab)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .waslBackground()
             .navigationTitle("Wasl")
         } detail: {
             switch model.selectedTab {

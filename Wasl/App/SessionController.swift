@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import SwiftUI
 
@@ -14,28 +15,42 @@ final class SessionController: ObservableObject {
     @Published var errorMessage: String?
     @Published var downloadProgress: Double = 0
     @Published var highlightedWord: Int?
+    @Published var followedAyah: Int?
     @Published var voiceFlags: [VoiceFlag] = []
     @Published var needsSelfAssessment = false
     @Published var emphasizeHint = false
+    @Published var voiceFlow = VoiceSessionFlow()
+    @Published var usedVoice = false
 
     let edition: EditionBundle
     private let progress: ProgressRepository
     private let clock: Clock
+    private let makeEngine: () -> any RecitationEngine
+    private let requestMicrophone: () async -> Bool
     private var sessionRecord: PracticeSessionRecord?
     private var boundaryStates: [BoundaryAttemptState] = []
     private var currentIndex = 0
-    private var engine: TilawaAdapter?
+    private var engine: (any RecitationEngine)?
     private var eventTask: Task<Void, Never>?
     private var segmentID = UUID()
     private var hintTask: Task<Void, Never>?
+    private var interruptionObserver: NSObjectProtocol?
     private var practiced = 0
     private var independent = 0
     private var assisted = 0
 
-    init(edition: EditionBundle, progress: ProgressRepository, clock: Clock) {
+    init(
+        edition: EditionBundle,
+        progress: ProgressRepository,
+        clock: Clock,
+        makeEngine: @escaping () -> any RecitationEngine = { TilawaAdapter() },
+        requestMicrophone: @escaping () async -> Bool = { await MicrophonePermission.request() }
+    ) {
         self.edition = edition
         self.progress = progress
         self.clock = clock
+        self.makeEngine = makeEngine
+        self.requestMicrophone = requestMicrophone
     }
 
     var source: AyahRecord? { ayah(sourceAyah) }
@@ -52,11 +67,25 @@ final class SessionController: ObservableObject {
         )
     }
 
+    var passageProgressLabel: String {
+        let name = edition.surahs.first { $0.number == range.surah }?.nameTransliterated ?? ""
+        let ayah = followedAyah ?? sourceAyah
+        if let word = highlightedWord {
+            return String(localized: "Following \(name) \(range.surah):\(ayah) · word \(word)")
+        }
+        return String(localized: "Passage \(name) \(range.startAyah)–\(range.endAyah) · ayah \(ayah)")
+    }
+
     func ayah(_ number: Int) -> AyahRecord? {
         edition.ayahs.first { $0.surah == range.surah && $0.ayah == number }
     }
 
+    func flags(for ayah: Int) -> Set<Int> {
+        Set(voiceFlags.filter { $0.ayah == ayah }.map(\.word))
+    }
+
     func start(range: PassageRange, mode: PracticeMode, voice: Bool) {
+        stopVoiceObservers()
         self.range = range
         self.mode = mode
         sourceAyah = range.startAyah
@@ -66,6 +95,13 @@ final class SessionController: ObservableObject {
         assisted = 0
         results = nil
         errorMessage = nil
+        downloadProgress = 0
+        highlightedWord = nil
+        followedAyah = nil
+        voiceFlags = []
+        needsSelfAssessment = false
+        usedVoice = false
+        voiceFlow = VoiceSessionFlow()
         boundaryStates = range.boundaries.map { pair in
             BoundaryAttemptState(
                 boundary: BoundaryID(
@@ -82,12 +118,54 @@ final class SessionController: ObservableObject {
         sessionRecord = record
         try? progress.recordSession(record)
         if voice && edition.edition.capabilities.voiceTracking && edition.edition.riwayah == "hafs" {
+            usedVoice = true
+            voiceFlow.apply(.choseVoice)
             phase = .preparing
-            Task { await beginVoice() }
+            observeInterruptions()
+        } else if voice {
+            voiceFlow.apply(.voiceUnavailable)
+            errorMessage = voiceFlow.fallbackDetail
+            phase = .manualPractice
+            scheduleHintEmphasis()
         } else {
             phase = .manualPractice
             scheduleHintEmphasis()
         }
+    }
+
+    func startVoiceDownload() {
+        voiceFlow.apply(.startDownload)
+        downloadProgress = voiceFlow.downloadProgress
+        phase = .preparing
+        Task { await downloadModel() }
+    }
+
+    func retryVoiceDownload() {
+        voiceFlow.apply(.retryDownload)
+        downloadProgress = 0
+        errorMessage = nil
+        phase = .preparing
+        Task { await downloadModel() }
+    }
+
+    func requestMicrophoneAndListen() {
+        voiceFlow.apply(.requestPermission)
+        Task { await beginListening(resuming: false) }
+    }
+
+    func continueManually() {
+        let skippedSetup = voiceFlow.stage == .downloadNeeded
+            || voiceFlow.stage == .downloading
+            || voiceFlow.stage == .requestingPermission
+            || voiceFlow.needsExplicitResume
+        voiceFlow.apply(.continueManually)
+        errorMessage = skippedSetup
+            ? String(localized: "You chose to practice without the microphone.")
+            : voiceFlow.fallbackDetail
+        listening = false
+        phase = .manualPractice
+        Task { await engine?.stopAndDrain() }
+        scheduleHintEmphasis()
     }
 
     func tapHint() {
@@ -123,6 +201,28 @@ final class SessionController: ObservableObject {
         try? progress.addWordNote(word: word, category: flag.errorClass)
     }
 
+    func saveAllWordNotes() {
+        for flag in voiceFlags {
+            saveWordNote(flag)
+        }
+    }
+
+    func practiceFlaggedWords() {
+        let flags = results?.wordsToCheck ?? voiceFlags
+        guard let first = flags.first else { return }
+        let ayahs = flags.map(\.ayah)
+        let startAyah = ayahs.min() ?? first.ayah
+        let endAyah = max((ayahs.max() ?? first.ayah), startAyah + 1)
+        let surahNumber = first.surah
+        phase = .idle
+        results = nil
+        start(
+            range: PassageRange(surah: surahNumber, startAyah: startAyah, endAyah: endAyah),
+            mode: .nextAyah,
+            voice: false
+        )
+    }
+
     func remembered() {
         finishBoundary(outcome: hint > .covered ? .assisted : .independent)
     }
@@ -132,14 +232,25 @@ final class SessionController: ObservableObject {
     }
 
     func pause() {
+        guard listening || phase == .listening else { return }
+        voiceFlow.apply(.pause)
+        listening = false
+        phase = .interrupted
+        Task { await engine?.stopAndDrain() }
+    }
+
+    func handleAudioInterruption() {
+        guard usedVoice, voiceFlow.stage == .listening || voiceFlow.stage == .paused else { return }
+        voiceFlow.apply(.interrupt)
         listening = false
         phase = .interrupted
         Task { await engine?.stopAndDrain() }
     }
 
     func resumeAfterInterruption() {
+        guard voiceFlow.needsExplicitResume || phase == .interrupted else { return }
         phase = .preparing
-        Task { await beginVoice() }
+        Task { await beginListening(resuming: true) }
     }
 
     func continueFromClose() {
@@ -153,15 +264,22 @@ final class SessionController: ObservableObject {
 
     func discardAttempt() {
         showCloseChoices = false
+        stopVoiceObservers()
         if let sessionRecord {
             try? progress.finishSession(sessionRecord, status: .discarded)
         }
         phase = .idle
         results = nil
+        voiceFlow.apply(.finish)
     }
 
     func finish() {
         finalize(status: .finished)
+    }
+
+    /// Test and preview entry. Production UI never calls this.
+    func applySimulatedObservation(_ observation: EngineObservation) {
+        handle(observation)
     }
 
     private func finishBoundary(outcome: AttemptOutcome) {
@@ -169,7 +287,8 @@ final class SessionController: ObservableObject {
             finalize(status: .finished)
             return
         }
-        record(outcome: outcome, hint: hint, source: listening ? .voice : .manual, boundary: boundary)
+        let scored = VoiceMastery.outcomeAfterFlags(outcome, flags: voiceFlags)
+        record(outcome: scored, hint: hint, source: listening ? .voice : .manual, boundary: boundary)
         advance()
     }
 
@@ -216,6 +335,7 @@ final class SessionController: ObservableObject {
     private func finalize(status: SessionStatus) {
         hintTask?.cancel()
         listening = false
+        stopVoiceObservers()
         Task { await engine?.stopAndDrain() }
         if let sessionRecord {
             try? progress.finishSession(sessionRecord, status: status)
@@ -224,23 +344,51 @@ final class SessionController: ObservableObject {
             practiced: practiced,
             independent: independent,
             revisit: assisted,
-            manual: true
+            manual: !usedVoice || voiceFlow.stage == .fallbackManual,
+            wordsToCheck: voiceFlags
         )
+        voiceFlow.apply(.finish)
         phase = .results
     }
 
-    private func beginVoice() async {
+    private func downloadModel() async {
         do {
-            let granted = await MicrophonePermission.request()
-            guard granted else {
-                errorMessage = String(localized: "Microphone access was declined. You can continue with manual practice.")
-                phase = .manualPractice
-                return
-            }
-            let adapter = engine ?? TilawaAdapter()
+            let adapter = engine ?? makeEngine()
             engine = adapter
             try await adapter.prepare { [weak self] fraction, _ in
-                Task { @MainActor in self?.downloadProgress = fraction }
+                Task { @MainActor in
+                    self?.voiceFlow.apply(.downloadProgress(fraction))
+                    self?.downloadProgress = self?.voiceFlow.downloadProgress ?? fraction
+                }
+            }
+            voiceFlow.apply(.downloadSucceeded)
+            downloadProgress = 1
+            phase = .preparing
+        } catch {
+            voiceFlow.apply(.downloadFailed)
+            errorMessage = voiceFlow.detail
+            phase = .recoverableError
+        }
+    }
+
+    private func beginListening(resuming: Bool) async {
+        do {
+            if !resuming {
+                let granted = await requestMicrophone()
+                guard granted else {
+                    voiceFlow.apply(.permissionDenied)
+                    errorMessage = voiceFlow.fallbackDetail
+                    listening = false
+                    phase = .manualPractice
+                    scheduleHintEmphasis()
+                    return
+                }
+                voiceFlow.apply(.permissionGranted)
+            }
+            let adapter = engine ?? makeEngine()
+            engine = adapter
+            if adapter.capabilities == nil {
+                try await adapter.prepare { _, _ in }
             }
             segmentID = UUID()
             try await adapter.startMemorization(
@@ -249,6 +397,9 @@ final class SessionController: ObservableObject {
                 toAyah: range.endAyah,
                 segmentID: segmentID
             )
+            if resuming {
+                voiceFlow.apply(.resume)
+            }
             listening = true
             phase = .listening
             eventTask?.cancel()
@@ -259,8 +410,12 @@ final class SessionController: ObservableObject {
                 }
             }
         } catch {
-            errorMessage = String(localized: "Voice following could not start. Manual practice is still available.")
+            voiceFlow.fallback = .startFailed
+            voiceFlow.stage = .fallbackManual
+            errorMessage = voiceFlow.fallbackDetail
+            listening = false
             phase = .manualPractice
+            scheduleHintEmphasis()
         }
     }
 
@@ -268,7 +423,10 @@ final class SessionController: ObservableObject {
         switch observation {
         case .position(let position):
             guard position.segmentID == segmentID else { return }
-            highlightedWord = position.locked ? position.word : highlightedWord
+            followedAyah = position.ayah
+            if position.locked {
+                highlightedWord = position.word
+            }
             guard currentIndex < boundaryStates.count else { return }
             if let source, position.ayah == source.ayah {
                 TransitionReducer.armIfSourceEnded(
@@ -306,10 +464,13 @@ final class SessionController: ObservableObject {
             } else if flag.state == "resolved" || flag.state == "uncertain" {
                 voiceFlags.removeAll { $0.id == flag.id }
             }
-        case .failed(let message):
-            errorMessage = message
-            phase = .recoverableError
+        case .failed:
+            voiceFlow.fallback = .startFailed
+            voiceFlow.stage = .fallbackManual
+            errorMessage = voiceFlow.fallbackDetail
+            phase = .manualPractice
             listening = false
+            scheduleHintEmphasis()
         }
     }
 
@@ -327,6 +488,30 @@ final class SessionController: ObservableObject {
             }
         }
     }
+
+    private func observeInterruptions() {
+        stopVoiceObservers()
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard typeValue == AVAudioSession.InterruptionType.began.rawValue else { return }
+            Task { @MainActor in
+                self?.handleAudioInterruption()
+            }
+        }
+    }
+
+    private func stopVoiceObservers() {
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+            self.interruptionObserver = nil
+        }
+        eventTask?.cancel()
+        eventTask = nil
+    }
 }
 
 struct SessionResults: Equatable {
@@ -334,4 +519,5 @@ struct SessionResults: Equatable {
     var independent: Int
     var revisit: Int
     var manual: Bool
+    var wordsToCheck: [VoiceFlag] = []
 }
